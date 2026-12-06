@@ -231,7 +231,8 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): one
 
 - `data_in_r` keeps the synchronized pins of the previous cycle: `posedge = data_in and not data_in_r`, `negedge = not data_in and data_in_r`.
 - An edge is an event of line i when bit i of `IRQ_POSEDGE` (rising) or `IRQ_NEGEDGE` (falling) is set **and** the line is an input: the pin of an output line is the loopback of the driven value, a software write is not an event.
-- `GIC_core` of `asylum:system:GIC` sets the `isr` bit of each event (`isr = events or isr`), masked or not: software can poll `isr`. `it_o` is the OR of `isr and imr`: `imr` only masks the interrupt output.
+- `GIC_core` of `asylum:system:GIC` sets the `isr` bit of each event, masked or not: software can poll `isr`. `it_o` is the OR of `isr and imr`: `imr` only masks the interrupt output.
+- Software clears `isr` by writing 1 (`rw1c`). An edge in the cycle of the write of 1 has priority over the clear (`rw1c` with `priority: hw`, regtool >= 2.12.0): the bit stays set, so no edge is lost.
 - `it_o` rises 3 clock edges after the edge of the pin (2 for the synchronizer, 1 for `isr`); it stays high until software writes 1 to the `isr` bits or masks them.
 - `data_in_r` and the synchronizer have no reset: a pin high during the reset is not an edge at the reset release.
 
@@ -360,6 +361,7 @@ The scenarios are chosen at run time with the generic `TESTS_LIST`: names separa
 | `mask` | 8 | `imr` only masks `it_o`: the edge of a masked line is in `isr`, unmasking it raises `it_o`, masking it again drops `it_o` and keeps `isr` (needs a line of `IRQ_POSEDGE`) |
 | `output_line` | 7 | No interrupt on a line configured as output, nor when it becomes an input with its pin high; an interrupt again on an edge of the input line (needs a line of `IRQ_POSEDGE`; the lowest line with both edges if any) |
 | `async_reset` | 5 | Reset asserted between two clock edges with the pins high: `data_o`, `data_oe_o`, `it_o` reset at once; the pins high during the reset give no edge at the release |
+| `ack_collision` | 14 | Rising edge of the lowest `IRQ_POSEDGE` line swept from 0 to 10 cycles after the request, the write of 1 to its `isr` bit 3 cycles after it (monitors of the pin and of the write): an edge before the write is cleared, an edge in the cycle of the write or after it stays in `isr`; each order is reached at least once (needs a rising edge line) |
 
 ### Targets
 
@@ -370,8 +372,8 @@ The scenarios are chosen at run time with the generic `TESTS_LIST`: names separa
 | `sim_gpio_<name>` | `tb_GPIO` | One target per scenario: `sim_gpio_reset_values`, `_output`, `_input`, `_mixed`, `_async_reset`, `_walking_one` (74 checks in all) |
 | `sim_gpio_led` | `tb_GPIO` | `DATA_OE_INIT = 0xFF`, every scenario (74 checks) |
 | `sim_gpio_irq` | `tb_GPIO_irq` | Reference configuration of `tb_GPIO_irq` (4 lines, edges 0x0A / 0x0C, `DATA_OE_INIT = 0x06`): build and elaboration only |
-| `sim_gpio_irq_<name>` | `tb_GPIO_irq` | One target per scenario: `sim_gpio_irq_reset_values`, `_output`, `_input`, `_posedge`, `_negedge`, `_mask`, `_output_line`, `_async_reset` (56 checks in all) |
-| `sim_gpio_irq_default` | `tb_GPIO_irq` | 8 lines, interrupt on both edges of every line, every scenario (56 checks) |
+| `sim_gpio_irq_<name>` | `tb_GPIO_irq` | One target per scenario: `sim_gpio_irq_reset_values`, `_output`, `_input`, `_posedge`, `_negedge`, `_mask`, `_output_line`, `_async_reset`, `_ack_collision` (70 checks in all) |
+| `sim_gpio_irq_default` | `tb_GPIO_irq` | 8 lines, interrupt on both edges of every line, every scenario (70 checks) |
 | `sim_gpio_irq_led` | `tb_GPIO_irq` | 8 lines output after reset, no interrupt: `reset_values`, `output`, `input`, `posedge`, `negedge`, `async_reset` (41 checks) |
 | `lint_ghdl` | `asylum.sbi_GPIO_wrapper` | GHDL `-Wall` analysis of [syn/sbi_GPIO_wrapper.vhd](syn/sbi_GPIO_wrapper.vhd) and [syn/sbi_GPIO_irq_wrapper.vhd](syn/sbi_GPIO_irq_wrapper.vhd) (each variant with flat SBI ports), elaboration of `sbi_GPIO_wrapper` |
 | `lint_ghdl_synth_gpio_<config>` | `asylum.sbi_GPIO_wrapper` | `ghdl --synth` check (no latch, synthesizable) of `sbi_GPIO`: `default` (every line input after reset), `led` (every line output after reset) |
@@ -400,13 +402,13 @@ To run a list of scenarios, build the testbench once, then run the list without 
 
 ```bash
 make sim_gpio_irq                # build and elaboration (TESTS_LIST empty)
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_gpio_irq asylum:component:GPIO:2.1.0 --TESTS_LIST=posedge,mask,posedge
+fusesoc --cores-root . run --build-root build --no-export --run --target sim_gpio_irq asylum:component:GPIO:2.2.0 --TESTS_LIST=posedge,mask,posedge
 ```
 
 or in the build directory of the target. `EXTRA_OPTIONS` replaces every generic set by the target: repeat the generics of the configuration, else their default values apply:
 
 ```bash
-cd build/asylum_component_GPIO_2.1.0/sim_gpio_irq-ghdl
+cd build/asylum_component_GPIO_2.2.0/sim_gpio_irq-ghdl
 make run EXTRA_OPTIONS="-gTESTS_LIST=posedge,mask -gNB_IO=4 -gDATA_OE_INIT=00000110 -gIRQ_POSEDGE=00001010 -gIRQ_NEGEDGE=00001100"
 ```
 
@@ -418,7 +420,7 @@ Outside the CI, GHDL writes a waveform `dut.fst`.
 
 | Core | Repository | Purpose |
 |------|------------|---------|
-| `asylum:system:GIC` (>= 2.0.0) | [asylum-system-gic](https://github.com/deuskane/asylum-system-gic) | `GIC_core`: `isr` update and `it_o` of `sbi_GPIO_irq` |
+| `asylum:system:GIC` (>= 3.0.0) | [asylum-system-gic](https://github.com/deuskane/asylum-system-gic) | `GIC_core`: `isr` update and `it_o` of `sbi_GPIO_irq` |
 | `asylum:utils:generators` | [asylum-utils-generators](https://github.com/deuskane/asylum-utils-generators) | regtool (register generator) and the CSR building blocks (`csr_reg`, `csr_ext`) |
 | `asylum:utils:pkg` | [asylum-utils-pkg](https://github.com/deuskane/asylum-utils-pkg) | Common packages (`sbi_pkg`, ...); the testbenches need >= 1.10.0 (`string_pkg` lists of `TESTS_LIST`) |
 | `asylum:target:techmap` | [asylum-target-techmap](https://github.com/deuskane/asylum-target-techmap) | `sync2dff` synchronizer of `sbi_GPIO_irq` |

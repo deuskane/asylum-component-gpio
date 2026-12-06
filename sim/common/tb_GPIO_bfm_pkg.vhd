@@ -16,6 +16,7 @@
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-11-20  1.0      mrosiere Created (helpers of tb_GPIO and tb_GPIO_irq)
+-- 2026-12-04  1.1      mrosiere t_tb_mon (scenario ack_collision)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -34,6 +35,14 @@ package tb_GPIO_bfm_pkg is
   constant C_CLK_PERIOD  : time    := 20 ns;
   constant C_SYNC_CYCLES : natural := 2;  -- Latency of the data_i synchronizer
   constant C_IT_LATENCY  : natural := 3;  -- Pin edge to it_o : synchronizer, ISR
+
+  -- Monitors of tb_GPIO_irq : rising edges since the start of the simulation
+  -- at the last rising edge of a pin (first edge with the pin at 1) and at the
+  -- last software write of isr
+  type t_tb_mon is record
+    pin_cyc        : natural;
+    write_cyc      : natural;
+  end record t_tb_mon;
 
   subtype  byte_t is std_logic_vector(8-1 downto 0);
 

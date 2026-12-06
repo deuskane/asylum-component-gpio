@@ -27,6 +27,11 @@ jobs:
     with:
       name: sim_gpio_irq
 
+  sim_gpio_irq_ack_collision:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_gpio_irq_ack_collision
+
   sim_gpio_irq_async_reset:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
@@ -158,7 +163,7 @@ jobs:
       name: syn_gpio_led
 
   badges:
-    needs: [sim_gpio, sim_gpio_async_reset, sim_gpio_input, sim_gpio_irq, sim_gpio_irq_async_reset, sim_gpio_irq_default, sim_gpio_irq_input, sim_gpio_irq_led, sim_gpio_irq_mask, sim_gpio_irq_negedge, sim_gpio_irq_output, sim_gpio_irq_output_line, sim_gpio_irq_posedge, sim_gpio_irq_reset_values, sim_gpio_led, sim_gpio_mixed, sim_gpio_output, sim_gpio_reset_values, sim_gpio_walking_one, lint_ghdl, lint_ghdl_synth_gpio_default, lint_ghdl_synth_gpio_irq_default, lint_ghdl_synth_gpio_irq_nb_io4, lint_ghdl_synth_gpio_irq_no_irq, lint_ghdl_synth_gpio_led, syn_gpio_default, syn_gpio_irq_default, syn_gpio_irq_nb_io4, syn_gpio_irq_no_irq, syn_gpio_led]
+    needs: [sim_gpio, sim_gpio_async_reset, sim_gpio_input, sim_gpio_irq, sim_gpio_irq_ack_collision, sim_gpio_irq_async_reset, sim_gpio_irq_default, sim_gpio_irq_input, sim_gpio_irq_led, sim_gpio_irq_mask, sim_gpio_irq_negedge, sim_gpio_irq_output, sim_gpio_irq_output_line, sim_gpio_irq_posedge, sim_gpio_irq_reset_values, sim_gpio_led, sim_gpio_mixed, sim_gpio_output, sim_gpio_reset_values, sim_gpio_walking_one, lint_ghdl, lint_ghdl_synth_gpio_default, lint_ghdl_synth_gpio_irq_default, lint_ghdl_synth_gpio_irq_nb_io4, lint_ghdl_synth_gpio_irq_no_irq, lint_ghdl_synth_gpio_led, syn_gpio_default, syn_gpio_irq_default, syn_gpio_irq_nb_io4, syn_gpio_irq_no_irq, syn_gpio_led]
     if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: write

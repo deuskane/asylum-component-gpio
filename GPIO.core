@@ -33,7 +33,8 @@ CAPI=2:
 #                               HDL fileset VHDL-2008, doc of the data write
 # 2026-12-04  2.2.0    mrosiere GPIO_irq : isr rw1c with priority "hw" (asylum:system:GIC
 #                               >= 3.0.0, generators >= 2.12.0) : an edge in the cycle of
-#                               the write of 1 to isr is kept (GPIO-B3/R9)
+#                               the write of 1 to isr is kept (GPIO-B3/R9) ; scenario
+#                               ack_collision
 #-----------------------------------------------------------------------------
 
 name        : asylum:component:GPIO:2.2.0
@@ -117,6 +118,7 @@ filesets:
       - sim/gpio_irq/tb_GPIO_irq_mask_pkg.vhd
       - sim/gpio_irq/tb_GPIO_irq_output_line_pkg.vhd
       - sim/gpio_irq/tb_GPIO_irq_async_reset_pkg.vhd
+      - sim/gpio_irq/tb_GPIO_irq_ack_collision_pkg.vhd
       - sim/gpio_irq/tb_GPIO_irq_tests_pkg.vhd
       - sim/gpio_irq/tb_GPIO_irq.vhd
     file_type : vhdlSource-2008
@@ -502,12 +504,24 @@ targets:
       - IRQ_NEGEDGE=00001100
 
   #---------------------------------------
+  sim_gpio_irq_ack_collision:
+  #---------------------------------------
+    << : *sim_gpio_irq
+    description     : Simulation of sbi_GPIO_irq (UVVM) - edge in the cycle of the write of 1 to isr, kept
+    parameters      :
+      - TESTS_LIST=ack_collision
+      - NB_IO=4
+      - DATA_OE_INIT=00000110
+      - IRQ_POSEDGE=00001010
+      - IRQ_NEGEDGE=00001100
+
+  #---------------------------------------
   sim_gpio_irq_default:
   #---------------------------------------
     << : *sim_gpio_irq
     description     : Simulation of sbi_GPIO_irq (UVVM) - 8 lines, interrupt on both edges (PicoSoC switches), every scenario
     parameters      :
-      - TESTS_LIST=reset_values,output,input,posedge,negedge,mask,output_line,async_reset
+      - TESTS_LIST=reset_values,output,input,posedge,negedge,mask,output_line,async_reset,ack_collision
       - NB_IO=8
       - DATA_OE_INIT=00000000
       - IRQ_POSEDGE=11111111

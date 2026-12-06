@@ -14,6 +14,7 @@
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-11-20  1.0      mrosiere Created
+-- 2026-12-04  1.1      mrosiere Scenario ack_collision (monitors mon)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -34,9 +35,10 @@ use     work.tb_GPIO_bfm_pkg.all;
 package tb_GPIO_irq_tests_pkg is
 
   -- Names of the scenarios (valid items of TESTS_LIST)
-  constant C_TESTS : string := "reset_values,output,input,posedge,negedge,mask,output_line,async_reset";
+  constant C_TESTS : string := "reset_values,output,input,posedge,negedge,mask,output_line,async_reset,ack_collision";
 
-  -- mask and output_line need a line with a rising edge interrupt
+  -- mask, output_line and ack_collision need a line with a rising edge
+  -- interrupt
   function test_applies
     (constant name     : in    string
     ;constant nb_io    : in    natural
@@ -57,6 +59,7 @@ package tb_GPIO_irq_tests_pkg is
     ;signal   data_o   : in    std_logic_vector
     ;signal   data_oe  : in    std_logic_vector -- data_oe_o
     ;signal   it       : in    std_logic        -- it_o
+    ;signal   mon      : in    t_tb_mon
     );
 
 end package tb_GPIO_irq_tests_pkg;
@@ -69,7 +72,7 @@ package body tb_GPIO_irq_tests_pkg is
     ;constant posedge  : in    byte_t
     ) return boolean is
   begin
-    if string_eq(name, "mask") or string_eq(name, "output_line")
+    if string_eq(name, "mask") or string_eq(name, "output_line") or string_eq(name, "ack_collision")
     then
       return (posedge and lines(nb_io)) /= x"00";
     end if;
@@ -89,6 +92,7 @@ package body tb_GPIO_irq_tests_pkg is
     ;signal   data_o   : in    std_logic_vector
     ;signal   data_oe  : in    std_logic_vector
     ;signal   it       : in    std_logic
+    ;signal   mon      : in    t_tb_mon
     ) is
     variable v_line    : byte_t;
   begin
@@ -122,6 +126,9 @@ package body tb_GPIO_irq_tests_pkg is
     elsif string_eq(name, "async_reset")
     then
       work.tb_GPIO_irq_async_reset_pkg.run(nb_io, oe_init, clk, arst_b, sbi_if, pins, data_o, data_oe, it);
+    elsif string_eq(name, "ack_collision")
+    then
+      work.tb_GPIO_irq_ack_collision_pkg.run(nb_io, posedge, clk, sbi_if, pins, mon);
     else
       alert(TB_ERROR, "Unknown test " & name, C_TB_SCOPE);
     end if;
