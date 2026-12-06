@@ -16,6 +16,7 @@
 
         {
             name         : "isr",
+            priority     : "hw",
             address      : "x0",
             desc         : "Interruption Status Register",
             swaccess     : "rw1c",

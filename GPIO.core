@@ -31,9 +31,12 @@ CAPI=2:
 #                               masked lines too (polling), imr only masks it_o
 # 2026-11-16  2.1.0    mrosiere No edge interrupt on output lines (GPIO_irq),
 #                               HDL fileset VHDL-2008, doc of the data write
+# 2026-12-04  2.2.0    mrosiere GPIO_irq : isr rw1c with priority "hw" (asylum:system:GIC
+#                               >= 3.0.0, generators >= 2.12.0) : an edge in the cycle of
+#                               the write of 1 to isr is kept (GPIO-B3/R9)
 #-----------------------------------------------------------------------------
 
-name        : asylum:component:GPIO:2.1.0
+name        : asylum:component:GPIO:2.2.0
 description : GPIO Module
 
 #=========================================
@@ -76,8 +79,8 @@ filesets:
     file_type    : vhdlSource-2008
     logical_name : asylum
     depend       :
-      - ">=asylum:system:GIC:2.0.0"
-      - ">=asylum:utils:generators:2.8.0"
+      - ">=asylum:system:GIC:3.0.0"
+      - ">=asylum:utils:generators:2.12.0"
       - asylum:utils:pkg
       - asylum:target:techmap
 

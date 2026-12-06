@@ -18,6 +18,8 @@
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-07-26  0.1      mrosiere Created
+-- 2026-12-04  0.2      mrosiere isr rw1c with priority "hw" (GIC_core isr_set_o) :
+--                               an edge in the cycle of a software clear is kept
 -------------------------------------------------------------------------------
 
 library IEEE;
@@ -150,7 +152,7 @@ begin
     itm_o     => it_o              ,
     its_i     => gic_it            ,
     isr_i     => sw2hw_i.isr.value ,
-    isr_o     => hw2sw_o.isr.value ,
+    isr_set_o => hw2sw_o.isr.value ,
     imr_i     => sw2hw_i.imr.enable
     );
 end rtl;
