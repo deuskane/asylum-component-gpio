@@ -18,6 +18,8 @@
 -- Date        Version  Author   Description
 -- 2026-07-31  1.0      mrosiere Created
 -- 2026-11-20  2.0      mrosiere TESTS_LIST, one package per scenario
+-- 2026-12-04  2.1      mrosiere Monitors of the pin rising edges and of the isr
+--                               writes (scenario ack_collision)
 --                               (tb_GPIO_irq_<name>_pkg), helpers in
 --                               tb_GPIO_bfm_pkg, reset pulse before each
 --                               scenario, generics of the DUT
@@ -73,6 +75,10 @@ architecture sim of tb_GPIO_irq is
   signal   data_oe_o       : std_logic_vector(NB_IO-1 downto 0);
   signal   it_o            : std_logic;
 
+  signal   mon             : t_tb_mon := (pin_cyc => 0, write_cyc => 0);
+  signal   cycle_cnt       : natural  := 0;
+  signal   data_i_r        : std_logic_vector(NB_IO-1 downto 0) := (others => '0'); -- Pins at the previous rising edge
+
 begin
 
   clock_generator(clk_i, clk_ena, C_CLK_PERIOD, "TB Clock");
@@ -99,6 +105,30 @@ begin
     ,data_oe_o    => data_oe_o
     ,it_o         => it_o
     );
+
+  -----------------------------------------------------------------------------
+  -- Monitors : rising edge of a pin, software write of isr (zero wait state
+  -- target : done on the edge with cs, we)
+  -----------------------------------------------------------------------------
+  p_monitor : process (clk_i)
+  begin
+    if rising_edge(clk_i)
+    then
+      cycle_cnt <= cycle_cnt + 1;
+      data_i_r  <= data_i;
+      if unsigned(data_i and not data_i_r) /= 0
+      then
+        mon.pin_cyc <= cycle_cnt;
+      end if;
+      if ((sbi_ini.cs = '1') and
+          (sbi_ini.we = '1') and
+          (sbi_tgt.ready = '1') and
+          (unsigned(sbi_ini.addr) = GPIO_IRQ_ISR))
+      then
+        mon.write_cyc <= cycle_cnt;
+      end if;
+    end if;
+  end process p_monitor;
 
   sbi_ini.cs    <= sbi_if.cs;
   sbi_ini.addr  <= std_logic_vector(sbi_if.addr);
@@ -133,7 +163,7 @@ begin
       do_reset(clk_i, arst_b_i);
 
       log(ID_LOG_HDR, "TEST " & integer'image(i) & "/" & integer'image(list_length(TESTS_LIST)) & " : " & list_item(TESTS_LIST, i), C_SCOPE);
-      run_test(list_item(TESTS_LIST, i), NB_IO, DATA_OE_INIT, IRQ_POSEDGE, IRQ_NEGEDGE, clk_i, arst_b_i, sbi_if, data_i, data_o, data_oe_o, it_o);
+      run_test(list_item(TESTS_LIST, i), NB_IO, DATA_OE_INIT, IRQ_POSEDGE, IRQ_NEGEDGE, clk_i, arst_b_i, sbi_if, data_i, data_o, data_oe_o, it_o, mon);
     end loop;
 
     report_alert_counters(FINAL);

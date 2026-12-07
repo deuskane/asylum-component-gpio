@@ -9,6 +9,7 @@ sim_gpio                         : Simulation of sbi_GPIO (UVVM), compared with 
 sim_gpio_async_reset             : Simulation of sbi_GPIO (UVVM), compared with GPIO_v1 - asynchronous reset of the output register and data_oe, pins held high during the reset
 sim_gpio_input                   : Simulation of sbi_GPIO (UVVM), compared with GPIO_v1 - every line input, data and data_in read the pins
 sim_gpio_irq                     : Simulation of sbi_GPIO_irq (UVVM) - build only (scenarios of TESTS_LIST)
+sim_gpio_irq_ack_collision       : Simulation of sbi_GPIO_irq (UVVM) - edge in the cycle of the write of 1 to isr, kept
 sim_gpio_irq_async_reset         : Simulation of sbi_GPIO_irq (UVVM) - asynchronous reset, pins high during the reset give no edge at the release
 sim_gpio_irq_default             : Simulation of sbi_GPIO_irq (UVVM) - 8 lines, interrupt on both edges (PicoSoC switches), every scenario
 sim_gpio_irq_input               : Simulation of sbi_GPIO_irq (UVVM) - data reads the pins of the input lines, per bit
