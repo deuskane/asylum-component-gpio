@@ -1,3 +1,5 @@
+_sim_gpio                        : Simulation of sbi_GPIO (UVVM), compared with GPIO_v1 - build only (elaboration, no check), leading _ keeps it out of the CI and of nonreg_sim (scenarios of TESTS_LIST)
+_sim_gpio_irq                    : Simulation of sbi_GPIO_irq (UVVM) - build only (elaboration, no check), leading _ keeps it out of the CI and of nonreg_sim (scenarios of TESTS_LIST)
 default                          : Default Target
 lint_ghdl                        : Lint with GHDL (-Wall analysis of sbi_GPIO_wrapper and sbi_GPIO_irq_wrapper, elaboration of sbi_GPIO_wrapper)
 lint_ghdl_synth_gpio_default     : Synthesis check of sbi_GPIO_wrapper, default generics (8 lines, input after reset)
@@ -5,10 +7,8 @@ lint_ghdl_synth_gpio_irq_default : Synthesis check of sbi_GPIO_irq_wrapper, defa
 lint_ghdl_synth_gpio_irq_nb_io4  : Synthesis check of sbi_GPIO_irq_wrapper, NB_IO 4 with the edges of tb_GPIO_irq
 lint_ghdl_synth_gpio_irq_no_irq  : Synthesis check of sbi_GPIO_irq_wrapper, every line output after reset, no interrupt (PicoSoC LEDs)
 lint_ghdl_synth_gpio_led         : Synthesis check of sbi_GPIO_wrapper, every line output after reset (LEDs)
-sim_gpio                         : Simulation of sbi_GPIO (UVVM), compared with GPIO_v1 - build only (scenarios of TESTS_LIST)
 sim_gpio_async_reset             : Simulation of sbi_GPIO (UVVM), compared with GPIO_v1 - asynchronous reset of the output register and data_oe, pins held high during the reset
 sim_gpio_input                   : Simulation of sbi_GPIO (UVVM), compared with GPIO_v1 - every line input, data and data_in read the pins
-sim_gpio_irq                     : Simulation of sbi_GPIO_irq (UVVM) - build only (scenarios of TESTS_LIST)
 sim_gpio_irq_ack_collision       : Simulation of sbi_GPIO_irq (UVVM) - edge in the cycle of the write of 1 to isr, kept
 sim_gpio_irq_async_reset         : Simulation of sbi_GPIO_irq (UVVM) - asynchronous reset, pins high during the reset give no edge at the release
 sim_gpio_irq_default             : Simulation of sbi_GPIO_irq (UVVM) - 8 lines, interrupt on both edges (PicoSoC switches), every scenario
