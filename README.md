@@ -368,10 +368,10 @@ The scenarios are chosen at run time with the generic `TESTS_LIST`: names separa
 | Target | Toplevel | Description |
 |--------|----------|-------------|
 | `default` | `sbi_GPIO` | HDL fileset + generation of both register banks (not a simulation) |
-| `sim_gpio` | `tb_GPIO` | Reference configuration of `tb_GPIO` (`DATA_OE_INIT = 0`): build and elaboration only (`TESTS_LIST` empty), base of the scenario targets and of the list runs |
+| `_sim_gpio` | `tb_GPIO` | Reference configuration of `tb_GPIO` (`DATA_OE_INIT = 0`): build and elaboration only (`TESTS_LIST` empty, no check), base of the scenario targets and of the list runs |
 | `sim_gpio_<name>` | `tb_GPIO` | One target per scenario: `sim_gpio_reset_values`, `_output`, `_input`, `_mixed`, `_async_reset`, `_walking_one` (74 checks in all) |
 | `sim_gpio_led` | `tb_GPIO` | `DATA_OE_INIT = 0xFF`, every scenario (74 checks) |
-| `sim_gpio_irq` | `tb_GPIO_irq` | Reference configuration of `tb_GPIO_irq` (4 lines, edges 0x0A / 0x0C, `DATA_OE_INIT = 0x06`): build and elaboration only |
+| `_sim_gpio_irq` | `tb_GPIO_irq` | Reference configuration of `tb_GPIO_irq` (4 lines, edges 0x0A / 0x0C, `DATA_OE_INIT = 0x06`): build and elaboration only (no check) |
 | `sim_gpio_irq_<name>` | `tb_GPIO_irq` | One target per scenario: `sim_gpio_irq_reset_values`, `_output`, `_input`, `_posedge`, `_negedge`, `_mask`, `_output_line`, `_async_reset`, `_ack_collision` (70 checks in all) |
 | `sim_gpio_irq_default` | `tb_GPIO_irq` | 8 lines, interrupt on both edges of every line, every scenario (70 checks) |
 | `sim_gpio_irq_led` | `tb_GPIO_irq` | 8 lines output after reset, no interrupt: `reset_values`, `output`, `input`, `posedge`, `negedge`, `async_reset` (41 checks) |
@@ -382,7 +382,7 @@ The scenarios are chosen at run time with the generic `TESTS_LIST`: names separa
 
 The reference configuration of a testbench has a build-only base target and one target per scenario: one CI job per scenario, a failure is isolated. Every other configuration has one target that runs its whole list: the `TEST <i>/<N>` header names a failing scenario. FuseSoC replaces the `parameters` list of an inherited target, so each target repeats the generics of its configuration.
 
-Every `sim_*`, `lint_*` and `syn_*` target is a job of the [GitHub CI](https://github.com/deuskane/asylum-component-gpio/actions/workflows/ci.yml), run in the [asylum-env](https://github.com/deuskane/asylum-ci) image (GHDL, FuseSoC, UVVM, Yosys). The `sim`, `lint` and `syn` badges count the passed and failed targets of the last run on `main`.
+Every `sim_*`, `lint_*` and `syn_*` target is a job of the [GitHub CI](https://github.com/deuskane/asylum-component-gpio/actions/workflows/ci.yml), run in the [asylum-env](https://github.com/deuskane/asylum-ci) image (GHDL, FuseSoC, UVVM, Yosys). The `sim`, `lint` and `syn` badges count the passed and failed targets of the last run on `main`. Build-only targets start with `_`: they are not in the CI nor in `make nonreg_sim`, run them with `make _sim_<name>`.
 
 ### How to Run
 
@@ -401,14 +401,14 @@ make TARGETS_FILTER=^sim_gpio_irq nonreg_sim
 To run a list of scenarios, build the testbench once, then run the list without recompiling, either with FuseSoC (same `--build-root` and `--no-export` as the Makefile, so that the build of the target is reused; any generic of the target can be overridden after the VLNV):
 
 ```bash
-make sim_gpio_irq                # build and elaboration (TESTS_LIST empty)
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_gpio_irq asylum:component:GPIO:2.2.0 --TESTS_LIST=posedge,mask,posedge
+make _sim_gpio_irq               # build and elaboration (TESTS_LIST empty)
+fusesoc --cores-root . run --build-root build --no-export --run --target _sim_gpio_irq asylum:component:GPIO:2.2.0 --TESTS_LIST=posedge,mask,posedge
 ```
 
 or in the build directory of the target. `EXTRA_OPTIONS` replaces every generic set by the target: repeat the generics of the configuration, else their default values apply:
 
 ```bash
-cd build/asylum_component_GPIO_2.2.0/sim_gpio_irq-ghdl
+cd build/asylum_component_GPIO_2.2.0/_sim_gpio_irq-ghdl
 make run EXTRA_OPTIONS="-gTESTS_LIST=posedge,mask -gNB_IO=4 -gDATA_OE_INIT=00000110 -gIRQ_POSEDGE=00001010 -gIRQ_NEGEDGE=00001100"
 ```
 
